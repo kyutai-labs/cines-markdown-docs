@@ -100,9 +100,13 @@ Software that relies on more than it can afford is **bound to significantly brea
 
 No definitely not. This is a a bad practice to have auto detection of the hardware at compile time. Instead you should rely on machine file or CMake toolchains to describe for what kind of hardware you want to compile (never use the `-march=native` flag as a default). The Adastra login node’s CPUs are not the same as the CPUs on the GPU nodes. The login nodes do not have GPUs, so auto detection may fail. Module and compiler flags exist to properly define the target architecture. More details are given in [this document](../user_support/index.md#adastra-programming-environment-targeting-architecture).
 
-- **Can I use LLM agents on Adastra ?**
+- **Can I use LLM agents (Claude, Cursor, etc.) on Adastra ?**
 
 Yes. You are responsible for the action of the agent.
+
+- **Can I access the internet from a compute node ?**
+
+No, dragging compute node with (internet) IO is not efficient.
 
 <a id="known-issues"></a>
 

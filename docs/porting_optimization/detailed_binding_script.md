@@ -47,12 +47,11 @@ This script binds ranks to devices. The AMD `HSA_CU_MASK` and `ROC_GLOBAL_CU_MAS
 ```shell
 #!/bin/bash
 
-set -eu
+set -euo pipefail
 
-# NOTE: LOCAL_RANK: In [0, SLURM_TASKS_PER_NODE), uniquely identifies the tasks
-# within a node. Under SLURM, we use SLURM_LOCALID. Depending on the batch
-# scheduler, this may change.
-LOCAL_RANK_INDEX="${SLURM_LOCALID}"
+# LOCAL_RANK_INDEX in [0, SLURM_TASKS_PER_NODE) uniquely identifies the task
+# within a node. Under SLURM that is SLURM_LOCALID; adapt for other schedulers.
+LOCAL_RANK_INDEX="${SLURM_LOCALID:?SLURM_LOCALID is not set: run this script through srun}"
 
 ################################################################################
 # Machine Configurations
@@ -166,8 +165,8 @@ function Adastra_GENOA_48TasksWith4Threads() {
 
 function Adastra_Oversubscribe() {
     LOCAL_RANK_COUNT="${SLURM_NTASKS_PER_NODE}"
-    LOCAL_THREAD_COUNT="$(lscpu | grep "^CPU(s):" | awk '{print $2}')"
-    LOCAL_THREAD_PER_CORE="$(lscpu | grep "^Thread(s) per core:" | awk '{print $4}')"
+    LOCAL_THREAD_COUNT="$(LC_ALL=C lscpu | grep "^CPU(s):" | awk '{print $2}')"
+    LOCAL_THREAD_PER_CORE="$(LC_ALL=C lscpu | grep "^Thread(s) per core:" | awk '{print $4}')"
     LOCAL_CORE_COUNT="$((LOCAL_THREAD_COUNT / LOCAL_THREAD_PER_CORE))"
     CORE_PER_RANK="$((LOCAL_CORE_COUNT / LOCAL_RANK_COUNT))"
     if [[ "$((CORE_PER_RANK * LOCAL_RANK_COUNT))" -ne "${LOCAL_CORE_COUNT}" ]]; then
@@ -175,8 +174,7 @@ function Adastra_Oversubscribe() {
         exit 1
     fi
     MAIN_CORE=$((LOCAL_RANK_INDEX * CORE_PER_RANK))
-    # The user can export the variable. It must be less than or equal to
-    # CORE_PER_RANK. PRIVATE_CORE_COUNT=1
+    # The user export the variable. It must be less than or equal to CORE_PER_RANK. PRIVATE_CORE_COUNT=1
     if [[ "${PRIVATE_CORE_COUNT}" -gt "${CORE_PER_RANK}" ]]; then
         echo "Too many private cores: ${PRIVATE_CORE_COUNT} > ${CORE_PER_RANK}."
         exit 1
@@ -208,11 +206,11 @@ function Adastra_Oversubscribe() {
 }
 
 # NOTE: We default to NIC on safe NUMA binding.
-export MPICH_OFI_NIC_POLICY="NUMA"
-# NOTE: HW thread binding to process is powerful, but we also need to enforce
-# software thread pinning to HW thread. This is done from the POV of a thread,
+export MPICH_OFI_NIC_POLICY="${MPICH_OFI_NIC_POLICY:-NUMA}"
+# NOTE: HW thread binding to a process is powerful, but we also need to enforce
+# software thread pinning to HW threads. That is done from the POV of a thread,
 # and using OpenMP, it can be done like so:
-export OMP_PROC_BIND="TRUE"
+export OMP_PROC_BIND="${OMP_PROC_BIND:-TRUE}"
 
 ################################################################################
 # Uncomment one of the following to set your binding variant:
@@ -238,15 +236,17 @@ export OMP_PROC_BIND="TRUE"
 eval "${BINDING_VARIANT}"
 
 ################################################################################
-# Modulo arithmetic eases some corner use cases.
-CPU_SET="${AFFINITY_NUMACTL[$((${LOCAL_RANK_INDEX} % ${#AFFINITY_NUMACTL[@]}))]}"
-if [ ! -z ${AFFINITY_GPU+x} ]; then
-    # Modulo arithmetic eases some corner use cases.
-    GPU_SET="${AFFINITY_GPU[$((${LOCAL_RANK_INDEX} % ${#AFFINITY_GPU[@]}))]}"
+# Modulo arithmetic eases some corner use cases (more ranks than entries).
+CPU_SET="${AFFINITY_NUMACTL[$((LOCAL_RANK_INDEX % ${#AFFINITY_NUMACTL[@]}))]}"
+GPU_SET=""
+if [[ -n "${AFFINITY_GPU+x}" ]]; then
+    GPU_SET="${AFFINITY_GPU[$((LOCAL_RANK_INDEX % ${#AFFINITY_GPU[@]}))]}"
     # For a CPU-only process, these environment variables are a NOOP.
     export ROCR_VISIBLE_DEVICES="${GPU_SET}"
 fi
-# echo "Starting local rank: ${LOCAL_RANK_INDEX} with: 'numactl --localalloc --physcpubind=${CPU_SET} --'"
+if [[ "${BINDING_VERBOSE:-0}" != "0" ]]; then
+    echo "[EMBIND] host=$(hostname) LOCAL_RANK_INDEX=${LOCAL_RANK_INDEX} CPU_SET=${CPU_SET} GPU_SET=${GPU_SET:-none}" >&2
+fi
 # NOTE: We use numactl, but OpenMP, taskset, or hw-bind are alternatives.
 exec numactl --localalloc --physcpubind="${CPU_SET}" -- "${@}"
 ```

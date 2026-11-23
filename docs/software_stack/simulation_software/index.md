@@ -71,23 +71,23 @@ A performance comparison of Amber on GPUs is shown below. It was established in 
 #SBATCH --account=<account_to_charge>
 #SBATCH --job-name="<job_name>"
 #SBATCH --constraint=MI250
-#SBATCH --nodes=1
+#SBATCH --nodes=2
 #SBATCH --exclusive
 #SBATCH --time=1:00:00
 
 module purge
 
 module load archive
-module load GCC-GPU-2.1.0
-module load cp2k/2023.1-mpi-elpa-omp-plumed-scalapack-python3
+module load GCC-GPU-5.0.0
+module load cp2k/2024.3-omp-rocm-mpi-gpu
 
 module list
 
 # export OMP_DISPLAY_AFFINITY=TRUE
 
 export OMP_NUM_THREADS=8
-srun --ntasks-per-node=8 --cpus-per-task="${OMP_NUM_THREADS}" --threads-per-core=1 --gpus-per-task=1 --gpu-bind=closest --label \
-    -- cp2k.psmp <case.inp>
+srun --nodes=2 --ntasks-per-node=8 --cpus-per-task="${OMP_NUM_THREADS}" --threads-per-core=1 --gpus-per-task=1 --gpu-bind=closest --label \
+   -- cp2k.psmp <case.inp>
 ```
 
 <a id="cpu"></a>
@@ -106,8 +106,8 @@ srun --ntasks-per-node=8 --cpus-per-task="${OMP_NUM_THREADS}" --threads-per-core
 module purge
 
 module load archive
-module load GCC-CPU-2.1.0
-module load cp2k
+module load GCC-CPU-5.0.0
+module load cp2k/2025.1-elpa-omp-mpi
 
 module list
 
@@ -116,7 +116,7 @@ export OMP_PROC_BIND=CLOSE
 export OMP_PLACES=THREADS
 
 export OMP_NUM_THREADS=4
-srun --ntasks-per-node=48 --cpus-per-task="${OMP_NUM_THREADS}" --threads-per-core=1 --label \
+srun --nodes=2 --ntasks-per-node=48 --cpus-per-task="${OMP_NUM_THREADS}" --threads-per-core=1 --label \
     -- cp2k.psmp <case.inp>
 ```
 
@@ -125,6 +125,46 @@ srun --ntasks-per-node=48 --cpus-per-task="${OMP_NUM_THREADS}" --threads-per-cor
 ### DFTB+
 
 <a id="id2"></a>
+
+#### GPU
+
+```shell
+#!/bin/bash
+#SBATCH --account=<account_to_charge>
+#SBATCH --job-name="<job_name>"
+#SBATCH --constraint=MI250
+#SBATCH --nodes=1
+# #SBATCH --gpus-per-node=1 # We use a shared node
+#SBATCH --output=%A.out
+#SBATCH --time=01:00:00
+
+echo "${SLURM_JOB_ID}" > validate.job.LAST_JOBID
+
+set -eu
+
+module purge
+
+module load develop
+module load archive
+
+module load CCE-GPU-2.1.0
+module load dftbplus
+module load amd-mixed/5.7.1
+
+module list
+
+cd input
+
+# export OMP_DISPLAY_AFFINITY=TRUE
+export OMP_PROC_BIND=CLOSE
+export OMP_PLACES=THREADS
+
+export OMP_NUM_THREADS=1
+srun --nodes=1 --ntasks-per-node=1 --cpus-per-task="${OMP_NUM_THREADS}" --threads-per-core=1 --label \
+   -- dftb+
+```
+
+<a id="id3"></a>
 
 #### CPU
 
@@ -143,8 +183,8 @@ srun --ntasks-per-node=48 --cpus-per-task="${OMP_NUM_THREADS}" --threads-per-cor
 module purge
 
 module load archive
-module load CCE-CPU-2.1.0
-module load dftbplus
+module load GCC-CPU-5.0.0
+module load dftbplus/24.1-omp-mpi
 
 module list
 
@@ -175,7 +215,7 @@ If you have used a combination of GROMACS options that work best for a specific 
 
 External documentation can be found on the official documentation <https://manual.gromacs.org/documentation/> and this document <https://docs.alliancecan.ca/wiki/GROMACS>t__ is good a explaining the inefficiencies of GROMACS.
 
-<a id="id3"></a>
+<a id="id4"></a>
 
 #### GPU
 
@@ -194,8 +234,10 @@ GROMACS and other MD software are [known not to scale well a single molecule](ht
 
 module purge
 
-module load CCE-GPU-3.0.0
-module load gromacs/2023_amd-mpi-omp-plumed-python3
+module load develop
+module load archive
+module load CCE-GPU-develop
+module load gromacs/2026.3-omp-rocm-sycl-mpi-gpu
 
 module list
 
@@ -221,7 +263,7 @@ srun --ntasks-per-node=8 --cpus-per-task="${OMP_NUM_THREADS}" --threads-per-core
     -update auto
 ```
 
-<a id="id4"></a>
+<a id="id5"></a>
 
 #### CPU
 
@@ -237,7 +279,7 @@ srun --ntasks-per-node=8 --cpus-per-task="${OMP_NUM_THREADS}" --threads-per-core
 module purge
 
 module load archive
-module load CCE-CPU-2.1.0
+module load CCE-CPU-5.0.0
 module load gromacs
 
 module list
@@ -259,7 +301,7 @@ srun --ntasks-per-node=96 --cpus-per-task="${OMP_NUM_THREADS}" --threads-per-cor
 
 ### LAMMPS
 
-<a id="id5"></a>
+<a id="id6"></a>
 
 #### GPU
 
@@ -274,8 +316,9 @@ srun --ntasks-per-node=96 --cpus-per-task="${OMP_NUM_THREADS}" --threads-per-cor
 
 module purge
 
-module load CCE-GPU-3.1.0
-module load lammps
+module load archive
+module load CCE-GPU-5.0.0
+module load lammps/20250612-plumed-rocm-kokkos-mpi-gpu
 
 module list
 
@@ -286,7 +329,7 @@ srun --nodes=1 --ntasks-per-node=8 --cpus-per-task="${NUM_THREADS}" --threads-pe
     -- lmp -sf kk -k on g 8 -i in.lj
 ```
 
-<a id="id6"></a>
+<a id="id7"></a>
 
 #### CPU
 
@@ -302,8 +345,8 @@ srun --nodes=1 --ntasks-per-node=8 --cpus-per-task="${NUM_THREADS}" --threads-pe
 module purge
 
 module load archive
-module load CCE-CPU-2.1.0
-module load lammps
+module load GCC-CPU-4.0.0
+module load lammps/20240829.1-omp-plumed-kokkos-mpi
 
 module list
 
@@ -324,7 +367,7 @@ srun --ntasks-per-node=192 --cpus-per-task="${OMP_NUM_THREADS}" --threads-per-co
 
 You may find [this website](https://mdbench.ace-net.ca/mdbench/) interesting to select the software and SLURM options.
 
-<a id="id7"></a>
+<a id="id8"></a>
 
 #### GPU
 
@@ -355,7 +398,7 @@ srun --nodes=1 --ntasks-per-node=1 --cpus-per-task="${NUM_THREADS}" --threads-pe
     -- namd3 +p "${NUM_THREADS}" --CUDASOAintegrate on +devices 0,1,2,3,4,5,6,7 ./stmv.namd
 ```
 
-<a id="id8"></a>
+<a id="id9"></a>
 
 #### CPU
 
@@ -371,7 +414,7 @@ srun --nodes=1 --ntasks-per-node=1 --cpus-per-task="${NUM_THREADS}" --threads-pe
 module purge
 
 module load archive
-module load GCC-CPU-2.1.0
+module load GCC-CPU-5.0.0
 module load namd
 
 module list
@@ -385,7 +428,7 @@ srun --ntasks-per-node=48 --cpus-per-task="${NUM_THREADS}" --threads-per-core=1 
 
 ### Quantum espresso
 
-<a id="id9"></a>
+<a id="id10"></a>
 
 #### CPU
 
@@ -430,7 +473,7 @@ You can ask more questions on the subject here <https://github.com/jwohlwend/bol
 
 ### VASP
 
-<a id="id10"></a>
+<a id="id11"></a>
 
 #### CPU
 
@@ -662,7 +705,7 @@ LLIBS       += -ldl
 
 module purge
 
-module load cpe/24.07
+module load cpe/25.09
 module load craype-x86-genoa
 module load PrgEnv-gnu
 

@@ -65,8 +65,8 @@ The Adastra has four cabinets with 64 accelerated nodes and 128 scalar nodes. Th
 | Theoretical memory throughput per device (per node) | 0.429 Tio/s (0.858 Tio/s) | 1.526 Tio/s (12.2 Tio/s) | 4.959 Tio/s (19.8 Tio/s) |
 | Interconnect link per node | 1 Slingshot 200 Gb/s NIC | 4 Slingshot 200 Gb/s NICs | 4 Slingshot 200 Gb/s NICs |
 | Theoretical Binary64 Flop/s per node, host + device | 7.37 + 0.0 TFlop/s | 2.04 + 191.5 TFlop/s | 3.99 + 245.2 TFlop/s |
-| Node count per partition | 544 | 356 | 28 |
-| Theoretical Binary64 Flop/s per partition | 4.01 PFlop/s | 68.9 PFlop/s | 6.98 PFlop/s |
+| Node count per partition | 544 | 356 | 112 |
+| Theoretical Binary64 Flop/s per partition | 4.01 PFlop/s | 68.9 PFlop/s | 27.9 PFlop/s |
 
 <a id="adastra-accelerated-mi250x-nodes"></a>
 
