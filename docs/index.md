@@ -34,7 +34,7 @@ Because it would be better to teach a man to fish instead of feeding him fish ev
 
 You may benefit from reading the documentation linearly, but assuming you know what to look for, you should make use of the search bar functionality or the left-hand side.
 
-This document was last updated: Monday, 23 November 2026 14:14:26 +0100.
+This document was last updated: Thursday, 26 November 2026 15:52:09 +0100.
 
 <a id="user-policies"></a>
 
@@ -311,16 +311,17 @@ This document was last updated: Monday, 23 November 2026 14:14:26 +0100.
 - [CINES virtual assistant](other/cines_virtual_assistant.md)
 
 - [Adastra Update - Changelogs](other/changelogs.md)
-  - [New Features and Important Changes](other/changelogs.md#new-features-and-important-changes)
-    - [HPE Supported Versions](other/changelogs.md#hpe-supported-versions)
-    - [Non-functional LAMMPS Versions](other/changelogs.md#non-functional-lammps-versions)
-    - [OpenCL Modules](other/changelogs.md#opencl-modules)
-    - [ROCm Version Compatibility with CPE/25.09](other/changelogs.md#rocm-version-compatibility-with-cpe-25-09)
-    - [MPICH Versions < 8.1.28](other/changelogs.md#mpich-versions-8-1-28)
-    - [Graphics Libraries on Login Nodes](other/changelogs.md#graphics-libraries-on-login-nodes)
-    - [Deployment of CINES Software Stack (develop) 5.0.0](other/changelogs.md#deployment-of-cines-software-stack-develop-5-0-0)
-    - [Additional Information](other/changelogs.md#additional-information)
-    - [HPE Documentation](other/changelogs.md#hpe-documentation)
-    - [Migration Support](other/changelogs.md#migration-support)
+  - [Deployment of CINES Software Stack 6.0.0](other/changelogs.md#deployment-of-cines-software-stack-6-0-0)
+  - [Additional Information](other/changelogs.md#additional-information)
+  - [HPE Documentation](other/changelogs.md#hpe-documentation)
+  - [Migration Support](other/changelogs.md#migration-support)
+    - [Updates history](other/changelogs.md#updates-history)
+  - [HPE Supported Versions](other/changelogs.md#hpe-supported-versions)
+  - [Non-functional LAMMPS Versions](other/changelogs.md#non-functional-lammps-versions)
+  - [OpenCL Modules](other/changelogs.md#opencl-modules)
+  - [ROCm Version Compatibility with CPE/25.09](other/changelogs.md#rocm-version-compatibility-with-cpe-25-09)
+  - [MPICH Versions < 8.1.28](other/changelogs.md#mpich-versions-8-1-28)
+  - [Graphics Libraries on Login Nodes](other/changelogs.md#graphics-libraries-on-login-nodes)
+  - [Deployment of CINES Software Stack (develop) 5.0.0](other/changelogs.md#deployment-of-cines-software-stack-develop-5-0-0)
 
 - [Contacting CINES](other/contact.md)
