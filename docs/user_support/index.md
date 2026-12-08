@@ -1724,7 +1724,7 @@ The output options have been removed since stdout and stderr are typically desir
 | `--ntasks-per-node=<ntasks>` | If used without `-n`: requests that a specific number of tasks be invoked on each node.  If used with `-n`: treated as a *maximum* count of tasks per node. |
 | `--gpus` | Specify the number of GPUs required for the job (total GPUs across all nodes). |
 | `--gpus-per-node` | Specify the number of GPUs per node required for the job. |
-| `--gpu-bind=closest` | Binds each task to the GPU which is on the same L3 cache as the CPU core the MPI rank is running on.  See the `--gpu-bind=closest` example in [Proper binding, why and how](../porting_optimization/index.md#porting-optimization-performance-tuning-monitoring-proper-binding-why-how) for more details.  This option needs `--cpus-per-task=N --gpus-per-task=M` to correctly work. |
+| `--gpu-bind=closest` | Binds each task to the GPU which is on the same NUMA domain as the CPU core the MPI rank is running on.  See the `--gpu-bind=closest` example in [Proper binding, why and how](../porting_optimization/index.md#porting-optimization-performance-tuning-monitoring-proper-binding-why-how) for more details.  This option needs `--cpus-per-task=N --gpus-per-task=M` to correctly work. |
 | `--gpu-bind=map_gpu:<list>` | Bind tasks to specific GPUs by setting GPU masks on tasks (or ranks) as specified where  `<list>` is `<gpu_id_for_task_0>,<gpu_id_for_task_1>,...`. If the number of tasks (or  ranks) exceeds the number of elements in this list, elements in the list will be reused as  needed starting from the beginning of the list. To simplify support for large task  counts, the lists may follow a map with an asterisk and repetition count. (For example  `map_gpu:0*4,1*4`). |
 | `--ntasks-per-gpu=<ntasks>` | Request that there are ntasks tasks invoked for every GPU. |
 | `--label` | Prefix every written lines from stderr or stdout with `<rank index>:` where `<rank index>` starts at zero  and matches the MPI rank index that the writing process *is*. |
@@ -2121,7 +2121,7 @@ On MI300A, the `accel_energy` and `power` correspond to the power/energy of an A
 
 **Note**
 
-We distributed additional documents like [`this Cray PM counter presentation`](https://dci.dci-gitlab.cines.fr/webextranet/_downloads/050f5a55c35be3690ad97d5ca5e28f43/pres127s2.pdf).
+We distributed additional documents like [`this Cray PM counter presentation`](https://dci.dci-gitlab.cines.fr/webextranet/_downloads/050f5a55c35be3690ad97d5ca5e28f43/pres127s2.pdf) or more recent work on [`deriving the rack power consumption (CDU included)`](https://dci.dci-gitlab.cines.fr/webextranet/_downloads/43fe8e60e798f54888f9024f651446ca/sharma_watt_2026_2.pdf) from node measurments.
 
 <a id="gpu-frequency-capping"></a>
 

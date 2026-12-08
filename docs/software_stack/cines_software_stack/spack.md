@@ -76,7 +76,7 @@ Running `module available` could give you:
 
 ```
 --------------------------------- /opt/software/gaia/prod/latest/Core ---------------------------------
-   CCE-CPU-5.0.0    CCE-GPU-5.0.0    GCC-CPU-5.0.0    GCC-GPU-5.0.0    develop    spack-user-5.0.0
+   CCE-CPU-6.0.0    CCE-GPU-6.0.0    GCC-CPU-6.0.0    GCC-GPU-6.0.0    develop    spack-user-6.0.0
 ```
 
 The `develop` extensible module exposes the software stacks being currently developed (release candidate). Running `module load develop` and then `module av` could give you:
@@ -96,7 +96,7 @@ When the software stack is put into production, the old modules are moved to a s
 
 ```
 ------------------------------------ /opt/software/gaia/deprecated ------------------------------------
-   CCE-CPU-4.0.0    CCE-GPU-4.0.0    GCC-CPU-4.0.0    GCC-GPU-4.0.0    archive
+   CCE-CPU-5.0.0    CCE-GPU-5.0.0    GCC-CPU-5.0.0    GCC-GPU-5.0.0    archive
 ```
 
 Finally, deprecated modules are moved to the `.archive` directory and become available only after the `module load archive` command is executed. These archives are kept for a long time, our only support limit would be the operating system itself not being able to run the binary. In this case, ask [svp@cines.fr](mailto:svp%40cines.fr) for a reinstallation of the product old product version.

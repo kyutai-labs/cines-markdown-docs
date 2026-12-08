@@ -2449,10 +2449,7 @@ $ module spider visit
 
 ### VSCode (Visual Studio Code)
 
-We propose two ways of using VSCode on Adastra.
-
-- The **recommended** way is to use the `Remote - SSH` extension. It will allow you to open any folder on a remote machine using SSH and take advantage of VS Code’s full feature set. In practice a small server will be running on the login node and serve information to your client, running locally on your PC. We **strongly recommend** that you always connect to a [specific login node](../../user_support/index.md#adastra-accessing-connection) instead of a random one to avoid having multiple server running on different login nodes. Note that to use the `Remote - SSH` mode of operation, you should first contact [svp@cines.fr](mailto:svp%40cines.fr) and ask for VSCode access on the login nodes.
-- The simplest way is using X11 forwarding. You would download the VSCode binaries and run them on Adastra. This is bad for many reason including high latency and bad usage of shared login node resources.
+We propose using VSCode on Adastra with the `Remote - SSH` extension. It will allow you to open any folder on a remote machine using SSH and take advantage of VS Code’s features. In practice a small server will be running on the login node and serve information to your client, running locally on your PC. We **strongly recommend** that you always connect to a [specific login node](../../user_support/index.md#adastra-accessing-connection) instead of a random one to avoid having multiple server running on different login nodes. To make this work, it’s **necessary** to contact [svp@cines.fr](mailto:svp%40cines.fr) and ask for VSCode access on the login nodes.
 
 <a id="current-bash-script-directory"></a>
 

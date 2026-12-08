@@ -1355,6 +1355,10 @@ And out of this we can make some recommendations:
 - avoid managed memory as most HPC implementations are impractically slow;
 - use zero copy memory for mass loading of data (reloading a checkpoint into device memory, dumping data to disk).
 
+On MI300A, CPUs and GPUs share memory but CPU system allocators do not map automatically to GPU
+- setting variable HSA_XNACK=1 will page-fault in CPU pages into GPU (with slight overhead);
+- CPU default to 4 KiB page size and will cause 15% or more performance overhead on GPU due to GPU TLB size.
+
 In addition, on CDNA2, when memory other than global device memory is the target of an atomic operation the default is to use a CAS loop (because this is what PCIe/xGMI supports) which works on all kind of memory except for pinned memory. When more performance is asked by the user, an unsafe atomic operation, hardware based is used instead (say `unsafeAtomicAdd`). But these (hardware) atomic instructions only work for LDS or GMEM, not pinned or managed memory (with or without XNACK), and in addition, they flush denormals. Indeed, these hardware atomic, if operating on fine-grained memory (which is marked write-uncacheable through the page tables), and if the uncached data is stored in host memory on a PCIe system, the atomic will be forwarded from Infinity Fabric to PCIe. Any atomic not supported by the PCIe bus will be a NOP and give incorrect result. This behavior changes with CDNA3 where the PCIe control convert these atomics to PCIe a compatible CAS loop. Details are given [in the LLVM documentation](https://clang.llvm.org/docs/LanguageExtensions.html#extensions-for-controlling-atomic-code-generation) in [AMD’s ROCm hardware reference](https://rocm.docs.amd.com/en/docs-7.2.1/reference/gpu-atomics-operation.html) and in [AMD’s ROCm documentation](https://instinct.docs.amd.com/projects/amdgpu-docs/en/latest/conceptual/pcie-atomics.html#how-rocm-uses-pcie-atomics).
 
 If performance is a must, managed memory is not viable on discreet AMD GPUs.

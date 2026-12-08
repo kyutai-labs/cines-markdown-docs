@@ -1004,7 +1004,18 @@ int main(int argc, char** argv) {
     std::cout << "[compiletime] Can MPI GPU aware be assumed: false\n";
 #endif
 
-    std::cout << "[runtime]     Is MPI GPU aware:               " << ((::mpi_gpu_aware() < 0) ? "false" : "true") << "\n";
+    const int aware = ::mpi_gpu_aware();
+
+    std::cout << "[runtime]     Is MPI GPU aware:               "
+            << (aware > 0 ? "true" : aware == 0 ? "false" : "unknown");
+    if(aware > 0) {
+        std::cout << " ("
+                << ((aware & MPI_GPU_AWARE_CUDA) ? "CUDA " : "")
+                << ((aware & MPI_GPU_AWARE_ZE)   ? "ZE "   : "")
+                << ((aware & MPI_GPU_AWARE_HIP)  ? "HIP "  : "")
+                << ")";
+    }
+    std::cout << "\n";
 
     ::MPI_Finalize();
     return 0;
@@ -1019,9 +1030,10 @@ The `mpi_gpu_aware.h` code is:
 
 #include <mpi.h>
 
-#if defined(CRAY_MPICH_VERSION) && defined(MPIX_GPU_SUPPORT_CUDA)
-    #define MPI_GPU_AWARE_CRAYMPICH_API_SUPPORT       1
-    #define MPI_GPU_AWARE_CRAYMPICH_POTENTIAL_SUPPORT 1
+#if defined(MPIX_GPU_SUPPORT_CUDA)
+    // Cray MPICH, and upstream MPICH >= 4.0 (same MPIX_GPU_query_support API).
+    #define MPI_GPU_AWARE_MPICH_API_SUPPORT       1
+    #define MPI_GPU_AWARE_MPICH_POTENTIAL_SUPPORT 1
 
 #elif defined(OPEN_MPI)
 
@@ -1032,13 +1044,14 @@ The `mpi_gpu_aware.h` code is:
 
         #define MPI_GPU_AWARE_OPENMPI_API_SUPPORT 1
 
-        #if defined(MPIX_CUDA_AWARE_SUPPORT) && MPIX_CUDA_AWARE_SUPPORT
+        #if(defined(MPIX_CUDA_AWARE_SUPPORT) && MPIX_CUDA_AWARE_SUPPORT) || \
+            (defined(MPIX_ROCM_AWARE_SUPPORT) && MPIX_ROCM_AWARE_SUPPORT)
             #define MPI_GPU_AWARE_OPENMPI_POTENTIAL_SUPPORT 1
         #endif
     #endif
 #endif
 
-#if defined(MPI_GPU_AWARE_CRAYMPICH_API_SUPPORT) || \
+#if defined(MPI_GPU_AWARE_MPICH_API_SUPPORT) || \
     defined(MPI_GPU_AWARE_OPENMPI_API_SUPPORT)
 
     /// The MPI implementation supports a runtime API we can use to ensure GPU
@@ -1047,21 +1060,32 @@ The `mpi_gpu_aware.h` code is:
     #define MPI_GPU_AWARE_API_SUPPORT 1
 #endif
 
-#if defined(MPI_GPU_AWARE_CRAYMPICH_POTENTIAL_SUPPORT) || \
+#if defined(MPI_GPU_AWARE_MPICH_POTENTIAL_SUPPORT) || \
     defined(MPI_GPU_AWARE_OPENMPI_POTENTIAL_SUPPORT)
 
-    /// We assume it is likely that the MPI implementation is GPU aware ?
+    /// The MPI library was built with GPU support. Whether it is enabled is
+    /// still a runtime question.
     ///
     #define MPI_GPU_AWARE_POTENTIAL_SUPPORT 1
 #endif
 
+/// Bits of the value returned by mpi_gpu_aware().
+#define MPI_GPU_AWARE_CUDA 0x1
+#define MPI_GPU_AWARE_ZE   0x2
+#define MPI_GPU_AWARE_HIP  0x4
+
 /// GPU aware MPI is a runtime decision on Cray MPICH. It relies on a library
 /// called GPU Transport Layer (GTL). This library is linked by the wrapper when
-/// a GPU architecture module is loaded (i.e.: craype-x86-trento).
+/// a GPU target module is loaded (i.e.: craype-accel-amd-gfx90a), and enabled
+/// with MPICH_GPU_SUPPORT_ENABLED=1.
 /// It is not possible to determine at compile time if the MPI implementation
 /// will be GPU aware. We can know if the MPI could have that feature enabled,
 /// but not if it will be enabled.
-/// Returns: < 0 if we could not determine if the MPI is GPU aware.
+///
+/// Call after MPI_Init. Returns:
+///   > 0  GPU aware, mask of MPI_GPU_AWARE_CUDA / _ZE / _HIP
+///     0  not GPU aware
+///   < 0  could not determine (no query API, or MPI not initialized)
 ///
 extern "C" int mpi_gpu_aware(void);
 
@@ -1071,6 +1095,7 @@ extern "C" int mpi_gpu_aware(void);
 The `mpi_gpu_aware.cc` code is:
 
 ```c++
+#include <atomic>
 #include <cstdlib>
 
 #include "mpi_gpu_aware.h"
@@ -1080,109 +1105,100 @@ namespace detail {
     static inline int
     EnsureMPIIsInitialized() {
         int is_mpi_initialized = 0;
+        int is_mpi_finalized   = 0;
 
-        if((::MPI_Initialized(&is_mpi_initialized) != MPI_SUCCESS) ||
-        (is_mpi_initialized == 0)) {
+        if((::MPI_Initialized(&is_mpi_initialized) != MPI_SUCCESS) || (is_mpi_initialized == 0)) {
             return -1;
         }
 
-        // At this point MPI should be initialized. Except if an other thread
-        // called MPI_Finalize() in between.
+        if((::MPI_Finalized(&is_mpi_finalized) != MPI_SUCCESS) || (is_mpi_finalized != 0)) {
+            return -1;
+        }
 
         return 0;
     }
 
-#if defined(MPI_GPU_AWARE_CRAYMPICH_API_SUPPORT)
-    static inline int
-    getenv() {
+#if defined(MPI_GPU_AWARE_MPICH_API_SUPPORT)
+    /// Cray MPICH only does GPU transfers when MPICH_GPU_SUPPORT_ENABLED=1.
+    /// Upstream MPICH reports its own runtime state through the query.
+    ///
+    static inline bool
+    CrayGPUSupportEnabled() {
+    #if defined(CRAY_MPICH_VERSION)
         const char* environment_string = std::getenv("MPICH_GPU_SUPPORT_ENABLED");
-        if(environment_string == NULL) {
-            return -1;
-        }
-
-        if(environment_string[0] != '1') {
-            return -1;
-        }
-
-        return 0;
+        return environment_string != NULL && std::atoi(environment_string) == 1;
+    #else
+        return true;
+    #endif
     }
 
-    /// Rely on MPIX_GPU_query_support. It requires that we have
-    /// MPIX_GPU_SUPPORT_CUDA defined to plug into the MPIX_GPU_query_support.
+    /// Rely on MPIX_GPU_query_support.
     /// https://www.mpich.org/static/docs/v4.0.x/www3/MPIX_GPU_query_support.html
+    /// A query that fails for one GPU kind does not hide the others.
     ///
     static inline int
     MPIx() {
         int result = 0;
 
-        const auto CheckGPUKindSupport = [](int offset, int gpu_kind) -> int {
+        const auto CheckGPUKindSupport = [](int bit, int gpu_kind) -> int {
             int is_gpu_kind_supported = 0;
 
             if(::MPIX_GPU_query_support(gpu_kind, &is_gpu_kind_supported) != MPI_SUCCESS) {
-                return -1;
+                return 0;
             }
 
-            return is_gpu_kind_supported << offset;
+            return is_gpu_kind_supported ? bit : 0;
         };
 
     #if defined(MPIX_GPU_SUPPORT_CUDA)
-        result |= CheckGPUKindSupport(0, MPIX_GPU_SUPPORT_CUDA);
+        result |= CheckGPUKindSupport(MPI_GPU_AWARE_CUDA, MPIX_GPU_SUPPORT_CUDA);
     #endif
 
     #if defined(MPIX_GPU_SUPPORT_ZE)
-        result |= CheckGPUKindSupport(1, MPIX_GPU_SUPPORT_ZE);
+        result |= CheckGPUKindSupport(MPI_GPU_AWARE_ZE, MPIX_GPU_SUPPORT_ZE);
     #endif
 
     #if defined(MPIX_GPU_SUPPORT_HIP)
-        result |= CheckGPUKindSupport(2, MPIX_GPU_SUPPORT_HIP);
+        result |= CheckGPUKindSupport(MPI_GPU_AWARE_HIP, MPIX_GPU_SUPPORT_HIP);
     #endif
-        return result == 0 ? -1 : result;
+        return result;
     }
 
     static inline int
     DoCheck() {
-        if(getenv() < 0) {
-            return -1;
-        }
-
         if(EnsureMPIIsInitialized() < 0) {
             return -1;
         }
 
-        if(MPIx() < 0) {
-            return -1;
+        if(!CrayGPUSupportEnabled()) {
+            return 0;
         }
 
-        return 0;
+        return MPIx();
     }
 
 #elif defined(MPI_GPU_AWARE_OPENMPI_API_SUPPORT)
+    /// Any supported GPU kind is enough (OR, not AND): Open MPI 5 builds both
+    /// the CUDA and the ROCm extensions, only one of them reports support.
+    /// Note: with the UCX PML, UCX must also be built with CUDA/ROCm.
+    ///
     static inline int
     MPIx() {
         int result = 0;
 
-    #if defined(MPI_GPU_AWARE_OPENMPI_API_SUPPORT) && defined(OMPI_HAVE_MPI_EXT_CUDA)
-        if(::MPIX_Query_cuda_support() != 1) {
-            return -1;
+    #if defined(OMPI_HAVE_MPI_EXT_CUDA) && OMPI_HAVE_MPI_EXT_CUDA
+        if(::MPIX_Query_cuda_support() == 1) {
+            result |= MPI_GPU_AWARE_CUDA;
         }
-        result |= 1 << 0;
     #endif
 
-        // #if defined(MPI_GPU_AWARE_OPENMPI_API_SUPPORT) && defined(OMPI_HAVE_MPI_EXT_ZERO)
-        //         if(::MPIX_Query_zero_support() != 1) {
-        //             return -1;
-        //         }
-        //         result |= 1 << 2;
-        // #endif
-
-    #if defined(MPI_GPU_AWARE_OPENMPI_API_SUPPORT) && defined(OMPI_HAVE_MPI_EXT_ROCM)
-        if(::MPIX_Query_rocm_support() != 1) {
-            return -1;
+    #if defined(OMPI_HAVE_MPI_EXT_ROCM) && OMPI_HAVE_MPI_EXT_ROCM
+        if(::MPIX_Query_rocm_support() == 1) {
+            result |= MPI_GPU_AWARE_HIP;
         }
-        result |= 1 << 2;
     #endif
 
-        return result == 0 ? -1 : result;
+        return result;
     }
 
     static inline int
@@ -1191,13 +1207,10 @@ namespace detail {
             return -1;
         }
 
-        if(MPIx() < 0) {
-            return -1;
-        }
-
-        return 0;
+        return MPIx();
     }
-#elif !defined(MPI_GPU_AWARE_API_SUPPORT)
+
+#else
     static inline int
     DoCheck() {
         return -1;
@@ -1206,7 +1219,19 @@ namespace detail {
 } // namespace detail
 
 extern "C" int mpi_gpu_aware(void) {
-    static const int result = detail::DoCheck();
+    // Cache only a definitive answer: a call made before MPI_Init must not
+    // freeze the result to "unknown".
+    static std::atomic<int> cached{-2};
+
+    int result = cached.load(std::memory_order_acquire);
+    if(result != -2) {
+        return result;
+    }
+
+    result = detail::DoCheck();
+    if(result >= 0) {
+        cached.store(result, std::memory_order_release);
+    }
     return result;
 }
 ```
