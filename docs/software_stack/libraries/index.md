@@ -998,10 +998,12 @@ int main(int argc, char** argv) {
     std::cout << "[compiletime] Is MPI GPU aware API supported: false\n";
 #endif
 
-#if defined(MPI_GPU_AWARE_POTENTIAL_SUPPORT)
-    std::cout << "[compiletime] Can MPI GPU aware be assumed: true\n";
+#if !defined(MPI_GPU_AWARE_POTENTIAL_SUPPORT)
+    std::cout << "[compiletime] Is MPI GPU aware possible:      unknown\n";
+#elif MPI_GPU_AWARE_POTENTIAL_SUPPORT
+    std::cout << "[compiletime] Is MPI GPU aware possible:      true\n";
 #else
-    std::cout << "[compiletime] Can MPI GPU aware be assumed: false\n";
+    std::cout << "[compiletime] Is MPI GPU aware possible:      false (MPI built without GPU support)\n";
 #endif
 
     const int aware = ::mpi_gpu_aware();
@@ -1030,10 +1032,27 @@ The `mpi_gpu_aware.h` code is:
 
 #include <mpi.h>
 
+/// Note on standardization
+/// -----------------------
+/// MPI 4.1 introduced "memory allocation kinds": the "mpi_memory_alloc_kinds"
+/// info key, queried with MPI_Comm_get_info / MPI_Session_get_info, lists the
+/// supported kinds (e.g. "cuda:device", "rocm:device", "level_zero:device").
+/// The kind names are defined in the MPI Forum side document "Memory
+/// Allocation Kinds" v1.0 (Dec. 2024):
+///   https://www.mpi-forum.org/docs/sidedocs/mem-alloc10.pdf
+///   https://www.mpi-forum.org/docs/mpi-4.1/mpi41-report/node279.htm
+/// This is the portable way forward, but as of today it is unevenly
+/// implemented, and GPU kinds are only reported if they were requested
+/// (default value is "mpi,system"; e.g. Open MPI:
+/// mpiexec --memory-allocation-kinds system,mpi,rocm:device).
+/// Until it is widely available, the vendor extensions below are used.
+
 #if defined(MPIX_GPU_SUPPORT_CUDA)
     // Cray MPICH, and upstream MPICH >= 4.0 (same MPIX_GPU_query_support API).
-    #define MPI_GPU_AWARE_MPICH_API_SUPPORT       1
-    #define MPI_GPU_AWARE_MPICH_POTENTIAL_SUPPORT 1
+    // mpi.h does not tell how the library was built: GPU support cannot be
+    // ruled out at compile time.
+    #define MPI_GPU_AWARE_MPICH_API_SUPPORT 1
+    #define MPI_GPU_AWARE_POTENTIAL_SUPPORT 1
 
 #elif defined(OPEN_MPI)
 
@@ -1046,7 +1065,11 @@ The `mpi_gpu_aware.h` code is:
 
         #if(defined(MPIX_CUDA_AWARE_SUPPORT) && MPIX_CUDA_AWARE_SUPPORT) || \
             (defined(MPIX_ROCM_AWARE_SUPPORT) && MPIX_ROCM_AWARE_SUPPORT)
-            #define MPI_GPU_AWARE_OPENMPI_POTENTIAL_SUPPORT 1
+            #define MPI_GPU_AWARE_POTENTIAL_SUPPORT 1
+        #else
+            // The extensions are there, but Open MPI was built without
+            // CUDA and without ROCm.
+            #define MPI_GPU_AWARE_POTENTIAL_SUPPORT 0
         #endif
     #endif
 #endif
@@ -1060,14 +1083,18 @@ The `mpi_gpu_aware.h` code is:
     #define MPI_GPU_AWARE_API_SUPPORT 1
 #endif
 
-#if defined(MPI_GPU_AWARE_MPICH_POTENTIAL_SUPPORT) || \
-    defined(MPI_GPU_AWARE_OPENMPI_POTENTIAL_SUPPORT)
-
-    /// The MPI library was built with GPU support. Whether it is enabled is
-    /// still a runtime question.
-    ///
-    #define MPI_GPU_AWARE_POTENTIAL_SUPPORT 1
-#endif
+/// MPI_GPU_AWARE_POTENTIAL_SUPPORT answers "is GPU awareness possible at all
+/// with this MPI library?":
+///   1          possible: the library was built with GPU support, or that
+///              cannot be ruled out. Whether it is enabled is a runtime
+///              question: call mpi_gpu_aware().
+///   0          hopeless: the library was built without GPU support. No
+///              runtime setting can enable it; compile the host staging path
+///              only (or use another MPI).
+///   undefined  unknown MPI implementation, nothing can be said.
+///
+/// Test it with:
+///   #if defined(MPI_GPU_AWARE_POTENTIAL_SUPPORT) && MPI_GPU_AWARE_POTENTIAL_SUPPORT == 0
 
 /// Bits of the value returned by mpi_gpu_aware().
 #define MPI_GPU_AWARE_CUDA 0x1
