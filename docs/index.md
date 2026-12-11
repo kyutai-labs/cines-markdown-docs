@@ -34,7 +34,7 @@ Because it would be better to teach a man to fish instead of feeding him fish ev
 
 You may benefit from reading the documentation linearly, but assuming you know what to look for, you should make use of the search bar functionality or the left-hand side.
 
-This document was last updated: Thursday, 10 December 2026 16:39:53 +0100.
+This document was last updated: Friday, 11 December 2026 10:25:41 +0100.
 
 <a id="user-policies"></a>
 
@@ -299,6 +299,7 @@ This document was last updated: Thursday, 10 December 2026 16:39:53 +0100.
 
 - [FAQ & known issues](other/faq_and_known_issues.md)
   - [FAQ](other/faq_and_known_issues.md#faq)
+  - [Using Claude (and other AI agents) on Adastra](other/faq_and_known_issues.md#using-claude-and-other-ai-agents-on-adastra)
   - [Known issues](other/faq_and_known_issues.md#known-issues)
 
 - [Machine status](other/machine_status.md)

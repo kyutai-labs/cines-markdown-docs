@@ -100,13 +100,23 @@ Software that relies on more than it can afford is **bound to significantly brea
 
 No definitely not. This is a a bad practice to have auto detection of the hardware at compile time. Instead you should rely on machine file or CMake toolchains to describe for what kind of hardware you want to compile (never use the `-march=native` flag as a default). The Adastra login node’s CPUs are not the same as the CPUs on the GPU nodes. The login nodes do not have GPUs, so auto detection may fail. Module and compiler flags exist to properly define the target architecture. More details are given in [this document](../user_support/index.md#adastra-programming-environment-targeting-architecture).
 
-- **Can I use LLM agents (Claude, Cursor, etc.) on Adastra ?**
-
-Yes. You are responsible for the action of the agent.
-
 - **Can I access the internet from a compute node ?**
 
 No, dragging compute node with (internet) IO is not efficient.
+
+<a id="using-claude-and-other-ai-agents-on-adastra"></a>
+
+## Using Claude (and other AI agents) on Adastra
+
+Yes. You are responsible for the action of the agent.
+
+**Everything Claude reads is sent to Anthropic. (same for other LLM services)** That includes what you type and paste. It also includes the files the agent opens, such as code, job scripts, data and configuration files. And it includes the output of the commands it runs: environment variables, tokens, hostnames, and other users’ job names. Treat every session as a data transfer to a US company. Never let an agent see personal, health, export-controlled, ZRR/PPST or partner-NDA data. See the [Claude Code data usage](https://code.claude.com/docs/en/data-usage) page.
+
+**Anthropic keeps your data.** On personal plans (Free, Pro, Max), conversations are kept for 30 days. If model training is enabled, they are kept for up to 5 years and may be used to train future models. Conversations flagged by Anthropic’s safety systems are kept for up to 2 years, without telling you. Reports sent with `/feedback` or `/bug` are kept for 5 years. See the [consumer retention policy](https://privacy.claude.com/en/articles/10023548-how-long-do-you-store-my-data) and the [commercial retention policy](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data). The [Consumer Terms of Service](https://www.anthropic.com/legal/consumer-terms) (Section 3) also include a non-competition clause. You may not use the service to develop competing products or to train other AI models (so AI researcher using Claude are probably borderline legal).
+
+**You are fully responsible for what the agent does.** An agent runs commands with your account, your rights and your credentials. Anything it does, such as deleting files, submitting jobs or installing packages, is done by you under the CINES terms of use. Review and approve every command. Never let it run unattended or read `~/.ssh` or token files. Disable non-essential traffic with `export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_FEEDBACK_COMMAND=1`.
+
+**Run the agent on an Adastra login node rather than on your own machine.** That way it only sees your Adastra files, and nothing from your laptop such as mail, documents, browser data or other projects. Keep its work light on the login node, and never let it submit jobs without your explicit approval. For background, see [ENISA’s view on cybersecurity in the frontier AI era](https://www.enisa.europa.eu/sites/default/files/2026-07/ENISA%20view%20on%20cybersecurity%20in%20the%20frontier%20AI%20era_en_0.pdf) and the [ENISA advisory on package managers](https://www.enisa.europa.eu/sites/default/files/2026-03/ENISA%20Technical%20Advisory%20-%20Package_Managers_Final.pdf).
 
 <a id="known-issues"></a>
 

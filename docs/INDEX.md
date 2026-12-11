@@ -93,6 +93,7 @@ Mirrored from https://dci.dci-gitlab.cines.fr/webextranet/
 - [Contacting CINES](other/contact.md)
 - [FAQ & known issues](other/faq_and_known_issues.md)
   - [FAQ](other/faq_and_known_issues.md#faq)
+  - [Using Claude (and other AI agents) on Adastra](other/faq_and_known_issues.md#using-claude-and-other-ai-agents-on-adastra)
   - [Known issues](other/faq_and_known_issues.md#known-issues)
 - [Machine status](other/machine_status.md)
   - [Adastra’s logbook](other/machine_status.md#adastra-s-logbook)
